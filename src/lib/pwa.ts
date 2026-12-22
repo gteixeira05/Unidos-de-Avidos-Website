@@ -8,6 +8,15 @@ export function eIOS(): boolean {
   return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }
 
+/**
+ * iPhone, mas fora do Safari (Chrome, Firefox, Edge, ou o browser interno do Instagram/Facebook/Google).
+ * Aí recomendamos o Safari: o Chrome também adiciona ao ecrã principal (iOS 16.4+), mas a app abre no
+ * Chrome e as notificações podem ser recusadas.
+ */
+export function eIOSForaDoSafari(): boolean {
+  return eIOS() && /CriOS|FxiOS|EdgiOS|OPiOS|FBAN|FBAV|Instagram|GSA\//.test(navigator.userAgent);
+}
+
 /** A página está aberta como app instalada (ecrã principal). */
 export function eApp(): boolean {
   return (

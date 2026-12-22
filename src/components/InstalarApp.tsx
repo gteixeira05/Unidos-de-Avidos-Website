@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { Share, SquarePlus, X } from "lucide-react";
-import { eApp, eIOS } from "@/lib/pwa";
+import { eApp, eIOS, eIOSForaDoSafari } from "@/lib/pwa";
 
 const CHAVE = "ua_instalar_app_fechado_ate";
 const DIAS_ESCONDIDO = 30;
@@ -11,7 +11,7 @@ const DIAS_ESCONDIDO = 30;
 type EventoInstalar = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 const semSubscricao = () => () => {};
-function deveMostrar(): "ios" | "android" | null {
+function deveMostrar(): "ios" | "ios-outro" | "android" | null {
   if (eApp() || !window.matchMedia("(max-width: 900px)").matches) return null;
   try {
     if (Number(localStorage.getItem(CHAVE) ?? 0) > Date.now()) return null;
@@ -19,7 +19,8 @@ function deveMostrar(): "ios" | "android" | null {
   } catch {
     /* sem storage: mostra */
   }
-  return eIOS() ? "ios" : "android";
+  if (eIOS()) return eIOSForaDoSafari() ? "ios-outro" : "ios";
+  return "android";
 }
 
 /** Convite discreto (só telemóvel) para instalar o site como app. Fecha por 30 dias. */
@@ -62,7 +63,7 @@ export default function InstalarApp() {
     <div
       role="dialog"
       aria-label="Instalar a app"
-      className="fixed inset-x-3 bottom-3 z-[90] rounded-2xl border border-gray-200 bg-white p-4 shadow-xl sm:inset-x-auto sm:right-4 sm:w-96"
+      className="fixed inset-x-3 bottom-3 z-[90] rounded-2xl border border-gray-200 bg-white p-4 shadow-xl sm:inset-x-auto sm:right-4 sm:w-96 [html[data-aviso-telefone]_&]:hidden"
     >
       <button type="button" onClick={fechar} aria-label="Fechar" className="absolute right-2 top-2 rounded p-1 text-gray-400 hover:bg-gray-100">
         <X className="h-4 w-4" />
@@ -83,6 +84,12 @@ export default function InstalarApp() {
                 Instalar
               </button>
             </>
+          ) : tipo === "ios-outro" ? (
+            <p className="mt-0.5">
+              No iPhone, abra este site no <strong>Safari</strong> e toque em{" "}
+              <Share className="inline h-4 w-4 align-[-2px]" aria-label="Partilhar" /> →{" "}
+              <strong>Adicionar ao ecrã principal</strong>. É no Safari que as notificações funcionam.
+            </p>
           ) : (
             <p className="mt-0.5">
               Toque em <Share className="inline h-4 w-4 align-[-2px]" aria-label="Partilhar" /> e depois em{" "}

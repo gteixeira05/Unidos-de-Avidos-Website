@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Bell, BellOff, Share, SquarePlus } from "lucide-react";
-import { chaveVapid, eApp, eIOS, pushSuportado, registoSW } from "@/lib/pwa";
+import { chaveVapid, eApp, eIOS, eIOSForaDoSafari, pushSuportado, registoSW } from "@/lib/pwa";
 
 type Ambiente = "sem-suporte" | "ios-instalar" | "bloqueadas" | "ok";
 
@@ -106,7 +106,8 @@ export default function AtivarNotificacoes() {
           <p className="font-medium text-gray-900">No iPhone, instale primeiro a app:</p>
           <ol className="mt-2 list-decimal space-y-1.5 pl-5">
             <li>
-              Abra este site no <strong>Safari</strong>.
+              Abra este site no <strong>Safari</strong>
+              {eIOSForaDoSafari() && " (está noutro browser: copie o endereço e abra-o no Safari)"}.
             </li>
             <li>
               Toque em <Share className="inline h-4 w-4 align-[-2px]" aria-label="Partilhar" /> <strong>Partilhar</strong>.

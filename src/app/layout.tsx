@@ -58,12 +58,10 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col antialiased`}
       >
         <Header />
-        <main className="flex-1 pt-24">
-          <AvisoTelefone />
-          {children}
-        </main>
+        <main className="flex-1 pt-24">{children}</main>
         <ScrollToTopButton />
         <CookieBanner />
+        <AvisoTelefone />
         <InstalarApp />
         <RegistarServiceWorker />
         <Footer />
