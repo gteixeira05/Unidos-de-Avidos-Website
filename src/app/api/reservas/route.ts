@@ -8,7 +8,7 @@ import {
   getAdminTeamForReservaNotify,
 } from "@/lib/admin-notify-recipients";
 import { consumeRateLimit, escapeHtml, getClientIp, normalizarTelefone, normalizeEmail } from "@/lib/security";
-import { calcularPrecoReserva, formatPrecoAluguerPublico, temCalcado } from "@/lib/aluguerRoupasPublic";
+import { calcularPrecoReserva, erroSantosPopulares, formatPrecoAluguerPublico, temCalcado } from "@/lib/aluguerRoupasPublic";
 
 export async function POST(request: NextRequest) {
   try {
@@ -73,6 +73,10 @@ export async function POST(request: NextRequest) {
     if (Number.isNaN(inicio.getTime()) || Number.isNaN(fim.getTime()) || inicio > fim) {
       return Response.json({ error: "Intervalo de datas inválido." }, { status: 400 });
     }
+
+    // Uma reserva online só pode incluir um santo popular (as exceções são tratadas pelo admin).
+    const erroSantos = erroSantosPopulares(String(dataInicio).slice(0, 10), String(dataFim).slice(0, 10));
+    if (erroSantos) return Response.json({ error: erroSantos }, { status: 400 });
 
     if (incluiCalcado && !temCalcado(roupa)) {
       return Response.json(

@@ -151,3 +151,41 @@ export function lerPrecosDoBody(body: Record<string, unknown>):
   }
   return { data };
 }
+
+// ---------- Santos populares ----------
+
+/** Dias fixos dos santos populares (MM-DD). */
+export const SANTOS_POPULARES = [
+  { nome: "Santo António", dia: "06-13" },
+  { nome: "São João", dia: "06-24" },
+  { nome: "São Pedro", dia: "06-29" },
+] as const;
+
+/**
+ * Santos populares que caem dentro do período (datas incluídas), em qualquer ano.
+ * @param inicio "AAAA-MM-DD"
+ * @param fim "AAAA-MM-DD"
+ */
+export function santosNoPeriodo(inicio: string, fim: string): string[] {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio) || !/^\d{4}-\d{2}-\d{2}$/.test(fim) || fim < inicio) return [];
+  const out: string[] = [];
+  for (let ano = Number(inicio.slice(0, 4)); ano <= Number(fim.slice(0, 4)); ano++) {
+    for (const s of SANTOS_POPULARES) {
+      const d = `${ano}-${s.dia}`;
+      if (inicio <= d && d <= fim) out.push(s.nome);
+    }
+  }
+  return out;
+}
+
+/**
+ * Regra das reservas online: cada reserva só pode incluir UM santo popular, para a roupa
+ * poder ser alugada a outras marchas nos outros santos. Exceções: o admin trata à mão.
+ * Devolve a mensagem de erro, ou null se o período for aceite.
+ */
+export function erroSantosPopulares(inicio: string, fim: string): string | null {
+  const santos = santosNoPeriodo(inicio, fim);
+  if (santos.length < 2) return null;
+  const lista = santos.length === 2 ? santos.join(" e ") : `${santos.slice(0, -1).join(", ")} e ${santos.at(-1)}`;
+  return `Estas datas incluem ${lista}. Cada reserva só pode incluir um santo popular, para a roupa poder ser usada por outras marchas nos outros santos. Escolha datas só para o santo que precisa ou, se precisar mesmo de vários, fale connosco.`;
+}

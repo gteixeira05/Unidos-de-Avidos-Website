@@ -8,6 +8,7 @@ import TermsConsentField from "@/components/TermsConsentField";
 import { PoliticaCaucao } from "@/components/AluguerRoupasInfoPublic";
 import {
   calcularPrecoReserva,
+  erroSantosPopulares,
   formatarDataCorte,
   formatPrecoAluguerPublico,
   temArcosOpcionais,
@@ -50,6 +51,7 @@ export default function FormularioReserva({ roupa }: { roupa: Roupa }) {
   const calcadoDisponivel = temCalcado(roupa);
   const arcosDisponivel = temArcosOpcionais(roupa);
   const totalReserva = preco.total;
+  const erroSantos = dataInicio && dataFim ? erroSantosPopulares(dataInicio, dataFim) : null;
 
   useEffect(() => {
     let cancelled = false;
@@ -76,6 +78,11 @@ export default function FormularioReserva({ roupa }: { roupa: Roupa }) {
 
     if (!dataInicio || !dataFim) {
       setErro("Por favor, selecione as datas de início e fim.");
+      return;
+    }
+
+    if (erroSantos) {
+      setErro(erroSantos);
       return;
     }
 
@@ -310,6 +317,19 @@ export default function FormularioReserva({ roupa }: { roupa: Roupa }) {
           </div>
         </div>
 
+        {erroSantos ? (
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">
+            <p>{erroSantos}</p>
+            <a href="/fale-connosco" className="mt-1 inline-block font-semibold underline">
+              Falar connosco
+            </a>
+          </div>
+        ) : (
+          <p className="text-xs text-gray-500">
+            Cada reserva pode incluir só um santo popular (Santo António 13/06, São João 24/06 ou São Pedro 29/06).
+          </p>
+        )}
+
         <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
           <AlertTriangle
             className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
@@ -419,7 +439,7 @@ export default function FormularioReserva({ roupa }: { roupa: Roupa }) {
 
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || !!erroSantos}
           className="w-full rounded-lg bg-[#00923f] px-4 py-3 font-medium text-white transition-colors hover:bg-[#007a33] disabled:opacity-50"
         >
           {loading ? "A enviar..." : "Enviar Pedido de Reserva"}

@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import {
   calcularPrecoReserva,
   emModoTudoIncluido,
+  erroSantosPopulares,
   lerPrecosDoBody,
   precoBaseDaReserva,
   precoReferencia,
+  santosNoPeriodo,
   type PrecosRoupa,
 } from "../src/lib/aluguerRoupasPublic";
 
@@ -75,4 +77,21 @@ test("lerPrecosDoBody: valida e converte o que vem do admin", () => {
   assert.ok("error" in lerPrecosDoBody({ precoCalcado: "abc" }));
   assert.ok("error" in lerPrecosDoBody({ tudoIncluidoAte: "amanhã" }));
   assert.deepEqual(lerPrecosDoBody({}), { data: {} }, "campos ausentes não mexem em nada");
+});
+
+test("santos: conta os santos dentro do período (datas incluídas)", () => {
+  assert.deepEqual(santosNoPeriodo("2027-06-06", "2027-06-14"), ["Santo António"]);
+  assert.deepEqual(santosNoPeriodo("2027-06-14", "2027-06-23"), []);
+  assert.deepEqual(santosNoPeriodo("2027-06-13", "2027-06-24"), ["Santo António", "São João"]);
+  assert.deepEqual(santosNoPeriodo("2027-04-25", "2027-07-06"), ["Santo António", "São João", "São Pedro"]);
+  assert.deepEqual(santosNoPeriodo("2027-06-25", "2027-07-10"), ["São Pedro"]);
+  assert.deepEqual(santosNoPeriodo("2027-07-01", "2028-06-13"), ["Santo António"], "atravessa o ano");
+  assert.deepEqual(santosNoPeriodo("2027-06-30", "2027-06-01"), [], "datas trocadas");
+});
+
+test("santos: ensaios longos com um só santo são aceites; dois ou três não", () => {
+  assert.equal(erroSantosPopulares("2027-04-25", "2027-06-16"), null, "abril até depois do Santo António");
+  assert.equal(erroSantosPopulares("2027-06-25", "2027-08-15"), null, "só São Pedro");
+  assert.match(erroSantosPopulares("2027-06-20", "2027-06-30") ?? "", /São João e São Pedro/);
+  assert.match(erroSantosPopulares("2027-04-25", "2027-07-06") ?? "", /Santo António, São João e São Pedro/);
 });
