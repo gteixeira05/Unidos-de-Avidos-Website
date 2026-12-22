@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { addDays } from "date-fns";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { notificar, tituloEstadoReserva } from "@/lib/notificacoes";
 import { getSessionFromRequest } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
 import { escapeHtml } from "@/lib/security";
@@ -351,14 +352,11 @@ export async function PATCH(
   );
 
   if (updated.user?.id && reservaAtual.estado !== estado) {
-    await prisma.notification.create({
-      data: {
-        userId: updated.user.id,
-        type: "RESERVA_ATUALIZADA",
-        title: "Atualização do seu pedido de reserva",
-        body: `O seu pedido para ${updated.roupa.tema} (${updated.roupa.ano}) foi ${estado.toLowerCase()}.`,
-        href: "/perfil#sec-notificacoes",
-      },
+    await notificar([updated.user.id], {
+      type: "RESERVA_ATUALIZADA",
+      title: tituloEstadoReserva(estado),
+      body: `O seu pedido para ${updated.roupa.tema} (${updated.roupa.ano}) foi ${estado.toLowerCase()}.`,
+      href: "/perfil#sec-reservas",
     });
 
     if (updated.user.email) {

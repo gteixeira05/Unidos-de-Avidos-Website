@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, validatePassword } from "@/lib/password";
-import { consumeRateLimitDb, getClientIp, normalizeEmail } from "@/lib/security";
+import { consumeRateLimitDb, getClientIp, normalizarTelefone, normalizeEmail } from "@/lib/security";
 
 export async function POST(request: NextRequest) {
   try {
@@ -35,6 +35,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const telefone = normalizarTelefone(phone);
+    if (!telefone) {
+      return Response.json({ error: "Indique um número de telemóvel válido." }, { status: 400 });
+    }
+
     const validation = validatePassword(password);
     if (!validation.isValid) {
       return Response.json(
@@ -62,7 +67,7 @@ export async function POST(request: NextRequest) {
         name: name.trim(),
         email: normalizedEmail,
         passwordHash,
-        phone: typeof phone === "string" ? phone.trim().slice(0, 40) || null : null,
+        phone: telefone,
         emailComunicacoesConsent: emailComunicacoesConsent === true,
         emailComunicacoesConsentAt: emailComunicacoesConsent === true ? new Date() : null,
         emailComunicacoesConsentVersion:

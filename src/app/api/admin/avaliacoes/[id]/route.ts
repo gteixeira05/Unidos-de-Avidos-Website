@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { notificar } from "@/lib/notificacoes";
 import { getSessionFromRequest } from "@/lib/auth";
 import { logAdminAction } from "@/lib/admin-audit";
 
@@ -17,7 +18,7 @@ export async function PATCH(
 
   const existing = await prisma.avaliacao.findUnique({
     where: { id },
-    select: { id: true, nota: true, user: { select: { name: true } } },
+    select: { id: true, nota: true, aprovada: true, user: { select: { name: true } } },
   });
   if (!existing) return Response.json({ error: "Avaliação não encontrada." }, { status: 404 });
 
@@ -26,6 +27,15 @@ export async function PATCH(
     data: { aprovada },
     select: { id: true, nota: true, comentario: true, aprovada: true, createdAt: true, user: { select: { id: true, name: true, email: true } } },
   });
+
+  if (aprovada && !existing.aprovada) {
+    await notificar([updated.user.id], {
+      type: "AVALIACAO_PUBLICADA",
+      title: "A sua avaliação foi publicada",
+      body: "Obrigado pela sua opinião! Já aparece no site.",
+      href: "/",
+    });
+  }
 
   await logAdminAction(session, {
     action: aprovada ? "AVALIACAO_APROVAR" : "AVALIACAO_REJEITAR",

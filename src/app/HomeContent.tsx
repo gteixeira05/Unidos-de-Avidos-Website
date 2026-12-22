@@ -8,7 +8,7 @@ import HeroCarousel from "@/components/HeroCarousel";
 import PrivacyConsentField from "@/components/PrivacyConsentField";
 import AvaliacoesHomepage from "@/components/AvaliacoesHomepage";
 import SemEventos from "@/components/SemEventos";
-import { formatarDataEvento, type Evento } from "@/lib/agenda";
+import { formatarPeriodoEvento, type Evento } from "@/lib/agenda";
 
 export default function HomeContent({ eventosFuturos }: { eventosFuturos: Evento[] }) {
   const [enviado, setEnviado] = useState(false);
@@ -153,7 +153,7 @@ export default function HomeContent({ eventosFuturos }: { eventosFuturos: Evento
                 <h3 className="text-xl font-bold text-gray-900">{evento.titulo}</h3>
                 <p className="mt-1 flex items-center gap-2 text-sm text-gray-600">
                   <Calendar className="h-4 w-4 shrink-0 text-gray-400" strokeWidth={1.8} aria-hidden />
-                  <time dateTime={evento.data}>{formatarDataEvento(evento.data)}</time>
+                  <time dateTime={evento.data}>{formatarPeriodoEvento(evento.data, evento.dataFim)}</time>
                 </p>
               </div>
             </article>

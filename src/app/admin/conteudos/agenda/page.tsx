@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import AdminTitulo from "@/components/admin/AdminTitulo";
 import { btnPerigo, btnPrimario, btnSecundario, Campo, cartao, inputClass, Mensagem, pedido } from "@/components/admin/Form";
-import { formatarDataEvento } from "@/lib/agenda";
+import { formatarPeriodoEvento } from "@/lib/agenda";
 
-type EventoApi = { id: string; titulo: string; data: string; descricao: string | null; imagemUrl: string | null };
-type Form = { id?: string; titulo: string; data: string; descricao: string; imagemUrl: string };
-const VAZIO: Form = { titulo: "", data: "", descricao: "", imagemUrl: "" };
+type EventoApi = { id: string; titulo: string; data: string; dataFim: string | null; descricao: string | null; imagemUrl: string | null };
+type Form = { id?: string; titulo: string; data: string; dataFim: string; descricao: string; imagemUrl: string };
+const VAZIO: Form = { titulo: "", data: "", dataFim: "", descricao: "", imagemUrl: "" };
 
 export default function AdminAgendaPage() {
   const [eventos, setEventos] = useState<EventoApi[] | null>(null);
@@ -32,7 +32,7 @@ export default function AdminAgendaPage() {
     setErro(null);
     setAGuardar(true);
     try {
-      const body = JSON.stringify({ titulo: form.titulo, data: form.data, descricao: form.descricao, imagemUrl: form.imagemUrl });
+      const body = JSON.stringify({ titulo: form.titulo, data: form.data, dataFim: form.dataFim || null, descricao: form.descricao, imagemUrl: form.imagemUrl });
       if (form.id) await pedido(`/api/admin/conteudos/eventos/${form.id}`, { method: "PATCH", body });
       else await pedido("/api/admin/conteudos/eventos", { method: "POST", body });
       setOk(form.id ? "Evento atualizado." : "Evento criado.");
@@ -91,12 +91,15 @@ export default function AdminAgendaPage() {
         {form && (
           <form onSubmit={guardar} className={`${cartao} space-y-4`}>
             <p className="font-semibold text-gray-900">{form.id ? "Editar evento" : "Novo evento"}</p>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-3">
               <Campo id="ev-titulo" label="Título">
                 <input id="ev-titulo" required maxLength={120} value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })} className={inputClass} />
               </Campo>
-              <Campo id="ev-data" label="Data">
+              <Campo id="ev-data" label="Data (ou primeiro dia)">
                 <input id="ev-data" type="date" required value={form.data} onChange={(e) => setForm({ ...form, data: e.target.value })} className={inputClass} />
+              </Campo>
+              <Campo id="ev-data-fim" label="Último dia (opcional)" ajuda="Só para eventos de vários dias: o evento fica na Agenda até este dia.">
+                <input id="ev-data-fim" type="date" min={form.data || undefined} value={form.dataFim} onChange={(e) => setForm({ ...form, dataFim: e.target.value })} className={inputClass} />
               </Campo>
             </div>
             <Campo id="ev-desc" label="Descrição (opcional)">
@@ -143,7 +146,8 @@ export default function AdminAgendaPage() {
           <ul className="space-y-3">
             {eventos.map((ev) => {
               const dia = ev.data.slice(0, 10);
-              const passado = dia < hoje;
+              const fim = ev.dataFim?.slice(0, 10) || null;
+              const passado = (fim || dia) < hoje;
               return (
                 <li key={ev.id} className={`${cartao} flex flex-wrap items-center gap-4 ${passado ? "opacity-60" : ""}`}>
                   {ev.imagemUrl && (
@@ -153,7 +157,7 @@ export default function AdminAgendaPage() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-gray-900">{ev.titulo}</p>
                     <p className="text-sm text-gray-600">
-                      {formatarDataEvento(dia)}
+                      {formatarPeriodoEvento(dia, fim)}
                       {passado && <span className="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-xs">já passou</span>}
                     </p>
                   </div>
@@ -162,7 +166,7 @@ export default function AdminAgendaPage() {
                       type="button"
                       onClick={() => {
                         setOk(null);
-                        setForm({ id: ev.id, titulo: ev.titulo, data: dia, descricao: ev.descricao ?? "", imagemUrl: ev.imagemUrl ?? "" });
+                        setForm({ id: ev.id, titulo: ev.titulo, data: dia, dataFim: fim ?? "", descricao: ev.descricao ?? "", imagemUrl: ev.imagemUrl ?? "" });
                       }}
                       className={btnSecundario}
                     >

@@ -30,6 +30,7 @@ export const getEventos = emCache("eventos", async (): Promise<Evento[]> => {
     slug: e.id,
     titulo: e.titulo,
     data: e.data.toISOString().slice(0, 10),
+    dataFim: e.dataFim ? e.dataFim.toISOString().slice(0, 10) : null,
     imagem: e.imagemUrl ?? "",
     descricao: e.descricao ?? "",
   }));

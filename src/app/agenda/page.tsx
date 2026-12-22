@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
-import { formatarDataEvento, proximosEventos } from "@/lib/agenda";
+import { eventoADecorrer, formatarPeriodoEvento, proximosEventos } from "@/lib/agenda";
 import { getEventos } from "@/lib/conteudos";
 import SemEventos from "@/components/SemEventos";
 import JsonLd from "@/components/JsonLd";
@@ -34,6 +34,7 @@ export default async function AgendaPage() {
             "@type": "Event",
             name: e.titulo,
             startDate: e.data,
+            endDate: e.dataFim || e.data,
             description: e.descricao || undefined,
             image: e.imagem ? new URL(e.imagem, getSiteUrl()).toString() : undefined,
             eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
@@ -64,9 +65,14 @@ export default async function AgendaPage() {
                 </div>
               )}
               <div className="flex flex-col justify-center p-6">
-                <time dateTime={evento.data} className="text-sm font-medium text-[#00923f]">
-                  {formatarDataEvento(evento.data)}
-                </time>
+                <p className="flex flex-wrap items-center gap-2">
+                  <time dateTime={evento.data} className="text-sm font-medium text-[#00923f]">
+                    {formatarPeriodoEvento(evento.data, evento.dataFim)}
+                  </time>
+                  {eventoADecorrer(evento) && (
+                    <span className="rounded-full bg-[#00923f] px-2 py-0.5 text-xs font-semibold text-white">A decorrer</span>
+                  )}
+                </p>
                 <h2 className="mt-1 text-xl font-bold text-gray-900">
                   {evento.titulo}
                 </h2>

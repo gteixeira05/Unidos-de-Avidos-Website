@@ -11,6 +11,7 @@ import {
   Images,
   Inbox,
   Landmark,
+  Megaphone,
   Music,
   Phone,
   ScrollText,
@@ -53,6 +54,7 @@ const GRUPOS: { titulo: string; itens: Item[]; superAdmin?: boolean }[] = [
     itens: [
       { href: "/admin/avaliacoes", label: "Avaliações", icon: Star, contador: "avaliacoesPendentes" },
       { href: "/admin/utilizadores", label: "Utilizadores", icon: Users },
+      { href: "/admin/avisos", label: "Enviar aviso", icon: Megaphone },
     ],
   },
   { titulo: "Sistema", superAdmin: true, itens: [{ href: "/admin/logs", label: "Registo de atividade", icon: ScrollText }] },

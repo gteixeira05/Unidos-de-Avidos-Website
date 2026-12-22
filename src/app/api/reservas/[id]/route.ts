@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { getAdminTeamForReservaNotify } from "@/lib/admin-notify-recipients";
 import { prisma } from "@/lib/prisma";
+import { notificar } from "@/lib/notificacoes";
 import { getSessionFromRequest } from "@/lib/auth";
 
 export async function PATCH(
@@ -57,15 +58,15 @@ export async function PATCH(
       select: { name: true },
     });
     const label = who?.name?.trim() || "Um utilizador";
-    await prisma.notification.createMany({
-      data: admins.map((a) => ({
-        userId: a.id,
+    await notificar(
+      admins.map((a) => a.id),
+      {
         type: "RESERVA_CANCELADA",
-        title: "Reserva cancelada pelo utilizador",
+        title: "Reserva cancelada pelo cliente",
         body: `${label} cancelou a reserva de ${reserva.roupa.tema} (${reserva.roupa.ano}).`,
         href: "/admin/reservas",
-      })),
-    });
+      }
+    );
   }
 
   return Response.json({ success: true, reserva: updated });

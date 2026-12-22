@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { notificar } from "@/lib/notificacoes";
 import { getSessionFromRequest } from "@/lib/auth";
 import { logAdminAction } from "@/lib/admin-audit";
 import {
@@ -88,6 +89,14 @@ export async function PATCH(
   });
 
   const prevPe = normalizePagamentoEstado(atual.pagamentoEstado);
+  if (pagamentoEstado === "PAGO" && prevPe !== "PAGO") {
+    await notificar([updated.user?.id], {
+      type: "PAGAMENTO_CONFIRMADO",
+      title: "Pagamento confirmado",
+      body: `Recebemos o pagamento da reserva de ${updated.roupa.tema} (${updated.roupa.ano}).`,
+      href: "/perfil#sec-reservas",
+    });
+  }
   const changes: { field: string; from: unknown; to: unknown }[] = [];
   if (prevPe !== pagamentoEstado) {
     changes.push({ field: "pagamentoEstado", from: prevPe, to: pagamentoEstado });

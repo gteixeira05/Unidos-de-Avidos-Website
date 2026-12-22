@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getContactFormAdminEmails } from "@/lib/admin-notify-recipients";
+import { getContactFormAdminEmails, getContactFormAdminIds } from "@/lib/admin-notify-recipients";
+import { notificar } from "@/lib/notificacoes";
 import { sendEmail } from "@/lib/email";
 import { consumeRateLimitDb, escapeHtml, getClientIp, normalizeEmail } from "@/lib/security";
 
@@ -61,6 +62,13 @@ export async function POST(request: NextRequest) {
         <p><strong>Mensagem:</strong></p>
         <p>${escapeHtml(mensagem.trim()).replace(/\n/g, "<br>")}</p>
       `,
+    });
+
+    await notificar(await getContactFormAdminIds(), {
+      type: "NOVO_CONTACTO",
+      title: `Nova mensagem de ${nome.slice(0, 60)}`,
+      body: `${mensagem.slice(0, 140)}${mensagem.length > 140 ? "…" : ""} (responder para ${email})`,
+      href: "/admin",
     });
 
     return NextResponse.json({ success: true });

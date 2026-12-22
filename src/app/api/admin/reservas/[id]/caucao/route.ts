@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { notificar } from "@/lib/notificacoes";
 import { getSessionFromRequest } from "@/lib/auth";
 import { logAdminAction } from "@/lib/admin-audit";
 
@@ -82,6 +83,15 @@ export async function PATCH(
       roupa: { select: { id: true, ano: true, tema: true, precoAluguer: true, precoCalcado: true, precoArcos: true, arcosDisponiveis: true, precoTudoIncluido: true, tudoIncluidoAte: true } },
     },
   });
+
+  if (caucaoDevolvida && !atual.caucaoDevolvida) {
+    await notificar([updated.user?.id], {
+      type: "CAUCAO_DEVOLVIDA",
+      title: "Caução devolvida",
+      body: `A caução de 100 € da reserva de ${updated.roupa.tema} (${updated.roupa.ano}) foi devolvida. Obrigado!`,
+      href: "/perfil#sec-reservas",
+    });
+  }
 
   const changes: { field: string; from: unknown; to: unknown }[] = [];
   if ((atual.caucaoPaga ?? false) !== caucaoPaga) {

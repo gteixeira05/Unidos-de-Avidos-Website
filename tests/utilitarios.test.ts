@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatarDataEvento, proximosEventos, type Evento } from "../src/lib/agenda";
+import { eventoADecorrer, formatarDataEvento, formatarPeriodoEvento, proximosEventos, type Evento } from "../src/lib/agenda";
 import { shareImage, shortText } from "../src/lib/seo";
 import { telHref, whatsappUrl } from "../src/lib/contactos";
-import { escapeHtml, normalizeEmail, consumeRateLimit, shouldAllowMutationFromOrigin } from "../src/utils/security";
+import { escapeHtml, normalizeEmail, normalizarTelefone, consumeRateLimit, shouldAllowMutationFromOrigin } from "../src/utils/security";
 import { safeRedirectPath } from "../src/lib/auth";
 import type { NextRequest } from "next/server";
 
-const ev = (data: string): Evento => ({ slug: data, titulo: "E", data, imagem: "", descricao: "" });
+const ev = (data: string, dataFim: string | null = null): Evento => ({ slug: data, titulo: "E", data, dataFim, imagem: "", descricao: "" });
 
 test("agenda: esconde eventos passados (hora de Lisboa) e ordena", () => {
   const eventos = [ev("2026-06-12"), ev("2026-05-10")];
@@ -16,6 +16,24 @@ test("agenda: esconde eventos passados (hora de Lisboa) e ordena", () => {
   assert.deepEqual(proximosEventos(eventos, new Date("2026-05-10T23:30:00Z")).map((e) => e.data), ["2026-06-12"]);
   assert.equal(proximosEventos(eventos, new Date("2026-11-14T10:00:00Z")).length, 0);
   assert.equal(formatarDataEvento("2026-05-10"), "10 de maio de 2026");
+});
+
+test("agenda: eventos de vários dias ficam até ao último dia", () => {
+  const festa = ev("2027-05-08", "2027-05-10");
+  assert.equal(proximosEventos([festa], new Date("2027-05-09T12:00:00Z")).length, 1, "a meio do evento");
+  assert.equal(proximosEventos([festa], new Date("2027-05-10T21:00:00Z")).length, 1, "último dia (Lisboa)");
+  assert.equal(proximosEventos([festa], new Date("2027-05-10T23:30:00Z")).length, 0, "depois do último dia");
+  assert.equal(eventoADecorrer(festa, new Date("2027-05-09T12:00:00Z")), true);
+  assert.equal(eventoADecorrer(festa, new Date("2027-05-07T12:00:00Z")), false);
+  assert.equal(eventoADecorrer(ev("2027-05-09"), new Date("2027-05-09T12:00:00Z")), false, "eventos de um dia não mostram 'a decorrer'");
+});
+
+test("agenda: datas por extenso", () => {
+  assert.equal(formatarPeriodoEvento("2027-05-10"), "10 de maio de 2027");
+  assert.equal(formatarPeriodoEvento("2027-05-10", "2027-05-10"), "10 de maio de 2027");
+  assert.equal(formatarPeriodoEvento("2027-05-08", "2027-05-10"), "8 a 10 de maio de 2027");
+  assert.equal(formatarPeriodoEvento("2027-06-28", "2027-07-02"), "28 de junho a 2 de julho de 2027");
+  assert.equal(formatarPeriodoEvento("2027-12-30", "2028-01-02"), "30 de dezembro de 2027 a 2 de janeiro de 2028");
 });
 
 test("seo: textos curtos e imagens de partilha", () => {
@@ -42,6 +60,16 @@ test("segurança: escape de HTML e emails", () => {
   assert.equal(normalizeEmail("  Ana@Exemplo.PT "), "ana@exemplo.pt");
   assert.equal(normalizeEmail("sem-arroba"), null);
   assert.equal(normalizeEmail(42), null);
+});
+
+test("telefone: aceita formatos portugueses e internacionais, recusa lixo", () => {
+  assert.equal(normalizarTelefone(" 912 345 678 "), "912 345 678");
+  assert.equal(normalizarTelefone("+351 912345678"), "+351 912345678");
+  assert.equal(normalizarTelefone("+33 6 12 34 56 78"), "+33 6 12 34 56 78");
+  assert.equal(normalizarTelefone("12345"), null, "curto demais");
+  assert.equal(normalizarTelefone("abc"), null);
+  assert.equal(normalizarTelefone(""), null);
+  assert.equal(normalizarTelefone(912345678), null, "tem de ser texto");
 });
 
 test("segurança: redirect depois do login só para caminhos internos", () => {

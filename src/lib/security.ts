@@ -5,6 +5,7 @@ export {
   consumeRateLimit,
   escapeHtml,
   getClientIp,
+  normalizarTelefone,
   normalizeEmail,
   shouldAllowMutationFromOrigin,
 } from "@/utils/security";

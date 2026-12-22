@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { notificar } from "@/lib/notificacoes";
 import { getSessionFromRequest } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
 import { escapeHtml } from "@/lib/security";
@@ -61,18 +62,14 @@ export async function POST(req: NextRequest) {
   try {
     const team = await getAdminTeamForReservaNotify();
 
-    await Promise.all(
-      team.map((admin) =>
-        prisma.notification.create({
-          data: {
-            userId: admin.id,
-            type: "NOVA_AVALIACAO",
-            title: "Nova avaliação por aprovar",
-            body: `${avaliacao.user.name} deixou uma avaliação de ${nota} estrela${nota !== 1 ? "s" : ""}${comentario ? `: "${comentario.slice(0, 80)}${comentario.length > 80 ? "…" : ""}"` : ""}.`,
-            href: "/admin?tab=avaliacoes",
-          },
-        })
-      )
+    await notificar(
+      team.map((admin) => admin.id),
+      {
+        type: "NOVA_AVALIACAO",
+        title: "Nova avaliação por aprovar",
+        body: `${avaliacao.user.name} deixou uma avaliação de ${nota} estrela${nota !== 1 ? "s" : ""}${comentario ? `: "${comentario.slice(0, 80)}${comentario.length > 80 ? "…" : ""}"` : ""}.`,
+        href: "/admin/avaliacoes",
+      }
     );
 
     const emailDestinos = collectReservaNotifyEmails(team);

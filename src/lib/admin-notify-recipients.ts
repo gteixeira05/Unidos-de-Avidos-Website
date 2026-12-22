@@ -90,3 +90,12 @@ export async function getContactFormAdminEmails(): Promise<string[]> {
   if (superRow?.email) set.add(superRow.email);
   return [...set];
 }
+
+/** Ids da equipa que recebe os contactos do site (mesma regra dos emails). */
+export async function getContactFormAdminIds(): Promise<string[]> {
+  const [admins, superRow] = await Promise.all([
+    prisma.user.findMany({ where: { role: "ADMIN", emailNotifContacto: true }, select: { id: true } }),
+    findSuperAdminUserRow(),
+  ]);
+  return [...new Set([...admins.map((a) => a.id), ...(superRow?.id ? [superRow.id] : [])])];
+}

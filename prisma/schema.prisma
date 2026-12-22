@@ -29,6 +29,7 @@ model User {
   updatedAt     DateTime  @updatedAt
   reservas      Reserva[]
   notifications Notification[]
+  pushSubscricoes PushSubscricao[]
   avaliacoes    Avaliacao[]
 }
 
@@ -226,7 +227,8 @@ model RateLimit {
 model Evento {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
   titulo    String
-  data      DateTime // dia do evento (meia-noite UTC)
+  data      DateTime // dia (ou primeiro dia) do evento, meia-noite UTC
+  dataFim   DateTime? // último dia, para eventos de vários dias (null = só um dia)
   descricao String?
   imagemUrl String?
   createdAt DateTime @default(now())
@@ -283,4 +285,17 @@ model RoupaVideo {
   createdAt DateTime @default(now())
 
   @@index([roupaId, ordem])
+}
+
+// Telemóveis/computadores onde o utilizador ativou notificações push
+model PushSubscricao {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }

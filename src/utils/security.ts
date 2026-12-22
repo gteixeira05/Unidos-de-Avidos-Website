@@ -119,3 +119,12 @@ export function escapeHtml(input: string): string {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
+
+/** Telefone aceitável: 9 a 15 algarismos, com espaços, +, () ou - opcionais. Devolve-o limpo ou null. */
+export function normalizarTelefone(input: unknown): string | null {
+  if (typeof input !== "string") return null;
+  const t = input.trim().replace(/\s+/g, " ");
+  if (!/^\+?[0-9 ()-]{6,24}$/.test(t)) return null;
+  const digitos = t.replace(/\D/g, "").length;
+  return digitos >= 9 && digitos <= 15 ? t : null;
+}

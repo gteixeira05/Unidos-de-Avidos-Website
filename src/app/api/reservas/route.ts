@@ -1,12 +1,13 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { notificar } from "@/lib/notificacoes";
 import { getSessionFromRequest } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
 import {
   collectReservaNotifyEmails,
   getAdminTeamForReservaNotify,
 } from "@/lib/admin-notify-recipients";
-import { consumeRateLimit, escapeHtml, getClientIp, normalizeEmail } from "@/lib/security";
+import { consumeRateLimit, escapeHtml, getClientIp, normalizarTelefone, normalizeEmail } from "@/lib/security";
 import { calcularPrecoReserva, formatPrecoAluguerPublico, temCalcado } from "@/lib/aluguerRoupasPublic";
 
 export async function POST(request: NextRequest) {
@@ -49,9 +50,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const telefoneLimpo = (telefone ?? "").toString().trim();
+    const telefoneLimpo = normalizarTelefone((telefone ?? "").toString());
     if (!telefoneLimpo) {
-      return Response.json({ error: "O telefone é obrigatório." }, { status: 400 });
+      return Response.json({ error: "Indique um número de telefone válido." }, { status: 400 });
     }
 
     const emailLimpo = email == null ? null : normalizeEmail(email);
@@ -135,6 +136,12 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    // Contas antigas sem telefone: guarda o da reserva no perfil.
+    await prisma.user.updateMany({
+      where: { id: session.id, OR: [{ phone: null }, { phone: { isSet: false } }, { phone: "" }] },
+      data: { phone: telefoneLimpo },
+    });
+
     // Notificar equipa de backoffice (ADMIN na BD + Super Admin por email, mesmo como USER)
     const [admins, user] = await Promise.all([
       getAdminTeamForReservaNotify(),
@@ -145,15 +152,15 @@ export async function POST(request: NextRequest) {
     ]);
 
     if (admins.length) {
-      await prisma.notification.createMany({
-        data: admins.map((a) => ({
-          userId: a.id,
+      await notificar(
+        admins.map((a) => a.id),
+        {
           type: "RESERVA_CRIADA",
           title: "Novo pedido de reserva",
           body: `${user?.name ?? "Um utilizador"} pediu reserva da roupa ${roupa.tema} (${roupa.ano}).`,
           href: "/admin/reservas",
-        })),
-      });
+        }
+      );
 
       const emails = collectReservaNotifyEmails(admins);
       if (emails.length) {

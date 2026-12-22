@@ -12,6 +12,7 @@ import {
 import { formatPrecoAluguerPublico, precoBaseDaReserva } from "@/lib/aluguerRoupasPublic";
 import PerfilDadosPessoais from "@/components/PerfilDadosPessoais";
 import PerfilConta from "@/components/PerfilConta";
+import AtivarNotificacoes from "@/components/AtivarNotificacoes";
 
 interface User {
   id: string;
@@ -383,7 +384,7 @@ export default function PerfilPage() {
       </p>
 
       <div
-        id="sec-reservas"
+        id="sec-conta"
         className="scroll-mt-28 space-y-3 rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
       >
         <h2 className="text-lg font-semibold text-[#00923f]">Dados da conta</h2>
@@ -786,7 +787,7 @@ export default function PerfilPage() {
         )}
       </div>
 
-      <div className="space-y-3 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+      <div id="sec-reservas" className="scroll-mt-28 space-y-3 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
         <h2 className="text-lg font-semibold text-[#00923f]">As minhas reservas</h2>
         {cancelarErro ? (
           <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -877,6 +878,8 @@ export default function PerfilPage() {
           <p className="text-sm text-gray-600">Ainda não tem reservas.</p>
         )}
       </div>
+
+      <AtivarNotificacoes />
 
       <PerfilDadosPessoais isAdmin={user.role === "ADMIN" || user.role === "SUPER_ADMIN"} />
     </div>

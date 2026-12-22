@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { addDays } from "date-fns";
 import { prisma } from "@/lib/prisma";
+import { notificar, tituloEstadoReserva } from "@/lib/notificacoes";
 import { getSessionFromRequest } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
 import { escapeHtml } from "@/lib/security";
@@ -149,14 +150,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   if (reserva.userId) {
-    await prisma.notification.create({
-      data: {
-        userId: reserva.userId,
-        type: "RESERVA_ATUALIZADA",
-        title: "Atualização do seu pedido de reserva",
-        body: `O seu pedido para ${reserva.roupa.tema} (${reserva.roupa.ano}) foi ${novoEstado.toLowerCase()}.`,
-        href: "/perfil#sec-notificacoes",
-      },
+    await notificar([reserva.userId], {
+      type: "RESERVA_ATUALIZADA",
+      title: tituloEstadoReserva(novoEstado),
+      body: `O seu pedido para ${reserva.roupa.tema} (${reserva.roupa.ano}) foi ${novoEstado.toLowerCase()}.`,
+      href: "/perfil#sec-reservas",
     });
 
     // Email via Resend: não bloquear a resposta HTTP (a API externa costuma ser o segundo maior atraso).

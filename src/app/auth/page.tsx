@@ -574,10 +574,14 @@ function AuthPageContent() {
 
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">
-                Telemóvel (opcional)
+                Telemóvel
               </label>
               <input
                 type="tel"
+                required
+                autoComplete="tel"
+                inputMode="tel"
+                placeholder="912 345 678"
                 value={registerPhone}
                 onChange={(e) => setRegisterPhone(e.target.value)}
                 className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-[#00923f] focus:outline-none focus:ring-1 focus:ring-[#00923f]"
